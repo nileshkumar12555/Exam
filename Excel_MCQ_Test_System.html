@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Excel MCQ Test System</title>
+<meta name="claude:search" content="An exam practice app that turns an uploaded Excel question bank into a timed multiple-choice test. It has a question palette, mark for review, subject and topic filters, scored results, answer review, saved history and Excel or PDF result downloads. Similar to UGC NET and SSC online mock test portals.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f2f5f4;--sf:#fff;--sf2:#eaf0ee;--bd:#d3dedb;--tx:#17211f;--mu:#5b6b67;--hd:#0f3d3e;--ac:#e8a317;--acx:#17211f;--ok:#2e7d4f;--no:#c8453b;--rv:#6d4fb3;--okb:#e1f2e7;--nob:#f9e4e1;--rvb:#ebe5f7;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1413;--sf:#172120;--sf2:#1f2d2b;--bd:#2c3d3a;--tx:#e6efec;--mu:#9bb0aa;--hd:#0a2a2b;--okb:#17331f;--nob:#3a1d1a;--rvb:#2a2144;--ok:#58c183;--no:#ef7a70;--rv:#a58ae6}}
+:root[data-theme="dark"]{--bg:#0e1413;--sf:#172120;--sf2:#1f2d2b;--bd:#2c3d3a;--tx:#e6efec;--mu:#9bb0aa;--hd:#0a2a2b;--okb:#17331f;--nob:#3a1d1a;--rvb:#2a2144;--ok:#58c183;--no:#ef7a70;--rv:#a58ae6}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background-color:var(--bg)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--hd);z-index:30}
+button,input,select{font:inherit;color:inherit}
+.top{background:var(--hd);color:#fff;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.top h1{font-size:18px;margin:0;font-weight:700;flex:1;letter-spacing:.2px}
+.top .sub{font-size:13px;opacity:.8}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;background:rgba(255,255,255,.12);padding:4px 14px;border-radius:8px}
+.timer.low{background:var(--no);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.7}}@media (prefers-reduced-motion:reduce){.timer.low{animation:none}}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:18px}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:1.2fr 1fr}
+@media(max-width:860px){.g2{grid-template-columns:1fr}}
+h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:14px 0 8px}
+.mu{color:var(--mu);font-size:14px}
+.btn{border:1px solid var(--bd);background:var(--sf);border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--sf2)}.btn:focus-visible,.opt:focus-within,.chip:focus-visible,.pb:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.btn.pr{background:var(--hd);color:#fff;border-color:var(--hd)}.btn.pr:hover{filter:brightness(1.2)}
+.btn.am{background:var(--ac);color:var(--acx);border-color:var(--ac)}.btn.rd{background:var(--no);color:#fff;border-color:var(--no)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.drop{border:2px dashed var(--bd);border-radius:10px;padding:28px 16px;text-align:center;cursor:pointer;background:var(--sf2)}
+.drop.on,.drop:hover{border-color:var(--hd)}
+.msg{margin-top:10px;font-size:14px}.msg.err{color:var(--no)}.msg.ok{color:var(--ok)}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>label{flex:1;min-width:130px;font-size:14px;font-weight:600}
+.row input[type=number],.row select{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--bd);background:var(--sf);border-radius:999px;padding:4px 12px;font-size:14px;cursor:pointer}
+.chip.on{background:var(--hd);color:#fff;border-color:var(--hd)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd)}th{background:var(--sf2)}
+.scroll{overflow-x:auto}
+.hide{display:none!important}
+/* test */
+.tl{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+@media(max-width:900px){.tl{grid-template-columns:1fr}}
+.qh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--mu);font-size:14px;margin-bottom:10px}
+.qt{font-size:19px;font-weight:500;white-space:pre-wrap;margin:0 0 16px;max-width:75ch}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--bd);border-radius:10px;padding:12px 14px;margin:10px 0;cursor:pointer;background:var(--sf)}
+.opt:hover{background:var(--sf2)}.opt.sel{border-color:var(--hd);background:var(--okb)}
+.opt input{margin-top:5px;accent-color:var(--hd)}.opt b{min-width:20px}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}.nav .sp{flex:1}
+.pal{position:sticky;top:calc(64px + env(safe-area-inset-top,0px))}
+.pg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-height:46vh;overflow:auto;padding:4px}
+.pb{border:1.5px solid var(--bd);background:var(--sf2);border-radius:8px;height:38px;cursor:pointer;font-weight:600;position:relative}
+.pb.na{background:var(--nob);border-color:var(--no);color:var(--no)}.pb.an{background:var(--ok);border-color:var(--ok);color:#fff}
+.pb.rv{background:var(--rv);border-color:var(--rv);color:#fff;border-radius:50%}
+.pb.ar::after{content:"";position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2px solid var(--sf)}
+.pb.cur{box-shadow:0 0 0 3px var(--ac)}
+.lg{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;margin-top:12px;color:var(--mu)}
+.lg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1.5px solid var(--bd)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .card{max-width:420px;width:100%}
+/* result */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.st{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}.st b{display:block;font-size:26px;line-height:1.2}.st span{color:var(--mu);font-size:13px}
+.score{font-size:44px;font-weight:700;color:var(--hd)}@media (prefers-color-scheme:dark){.score{color:var(--ac)}}
+.rq{border-left:5px solid var(--bd);margin:12px 0}.rq.c{border-left-color:var(--ok)}.rq.w{border-left-color:var(--no)}.rq.u{border-left-color:var(--mu)}
+.ro{padding:6px 10px;border-radius:6px;margin:4px 0;font-size:15px}.ro.cr{background:var(--okb)}.ro.wr{background:var(--nob)}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--sf2);margin-left:6px}
+.ex{background:var(--sf2);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:14px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header class="top"><h1>Excel MCQ Test System</h1><span class="sub" id="hs"></span><span class="timer hide" id="tm">00:00</span><button class="btn" id="th" title="Switch light or dark theme" style="padding:5px 10px">◐</button></header>
+
+<main class="wrap">
+<!-- SETUP -->
+<section id="setup">
+ <div class="grid g2">
+  <div class="card">
+   <h2>1. Upload your question bank</h2>
+   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload Excel file">
+    <b>Drop an .xlsx file here, or click to choose one</b>
+    <div class="mu">Columns: Question, Option A–D, Correct Answer, Explanation, Subject, Topic</div>
+   </div>
+   <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv" class="hide">
+   <div class="msg" id="lm"></div>
+   <p class="mu">The file is read in your browser and stays on your device. Correct Answer can be A–D, 1–4, or the option text. If Subject is missing, the sheet name is used.</p>
+   <button class="btn" id="tpl">Download sample Excel template</button>
+   <div id="cfg" class="hide">
+    <h3>2. Choose subjects and topics</h3>
+    <div class="mu">Leave all unselected to use the whole bank.</div>
+    <div class="chips" id="subj" style="margin:8px 0"></div>
+    <div class="chips" id="top"></div>
+    <h3>3. Test settings</h3>
+    <div class="row">
+     <label>Questions<input type="number" id="nq" min="1" value="20"></label>
+     <label>Duration (minutes)<input type="number" id="dur" min="1" value="30"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+     <label>Marks per correct<input type="number" id="mc" min="0" step="0.25" value="1"></label>
+     <label>Negative per wrong<input type="number" id="ng" min="0" step="0.25" value="0"></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="rq" checked> Randomize question order</label>
+    <label class="chk"><input type="checkbox" id="ro" checked> Randomize option order</label>
+    <p class="mu" id="avail"></p>
+    <button class="btn am" id="go" style="font-size:17px;padding:12px 28px">Start test</button>
+   </div>
+  </div>
+  <div class="card">
+   <h2>Test history</h2>
+   <div id="hist"></div>
+  </div>
+ </div>
+</section>
+
+<!-- TEST -->
+<section id="test" class="hide">
+ <div class="tl">
+  <div class="card">
+   <div class="qh"><span id="qn"></span><span id="qm"></span></div>
+   <p class="qt" id="qt"></p>
+   <div id="qo" role="radiogroup"></div>
+   <div class="nav">
+    <button class="btn" id="pv">Previous</button>
+    <button class="btn" id="nx">Next</button>
+    <button class="btn" id="cl">Clear answer</button>
+    <button class="btn" id="mk" style="color:var(--rv)">Mark for review</button>
+    <span class="sp"></span>
+    <button class="btn rd" id="sb">Submit test</button>
+   </div>
+  </div>
+  <aside class="card pal">
+   <h2>Question palette</h2>
+   <div class="pg" id="pg"></div>
+   <div class="lg"><span><i style="background:var(--sf2)"></i>Not visited</span><span><i style="background:var(--nob);border-color:var(--no)"></i>Not answered</span><span><i style="background:var(--ok);border-color:var(--ok)"></i>Answered</span><span><i style="background:var(--rv);border-color:var(--rv);border-radius:50%"></i>Marked</span></div>
+   <p class="mu" id="cnt" style="margin-bottom:0"></p>
+  </aside>
+ </div>
+</section>
+
+<!-- RESULT -->
+<section id="result" class="hide">
+ <div class="card" style="margin-bottom:16px">
+  <div class="row" style="align-items:center"><div style="flex:2"><h2 id="rt">Result</h2><div class="mu" id="rd"></div><div class="score" id="rs"></div></div>
+  <div style="flex:1;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn pr" id="dx">Download Excel</button><button class="btn pr" id="dp">Download PDF</button><button class="btn" id="hm">Back to home</button></div></div>
+  <div class="msg" id="rm"></div>
+ </div>
+ <div class="stats" id="stats"></div>
+ <div class="card scroll" style="margin-bottom:16px"><h2>Subject-wise performance</h2><div id="sw"></div></div>
+ <div class="card"><h2>Answer review</h2>
+  <div class="chips" id="rf" style="margin-bottom:8px"></div><div id="rv"></div></div>
+</section>
+</main>
+
+<div class="modal hide" id="md"><div class="card"><h2>Submit test?</h2><p id="mt"></p><div class="nav"><button class="btn" id="mc2">Keep working</button><span class="sp"></span><button class="btn rd" id="my">Submit now</button></div></div></div>
+
+<script>
+const $=id=>document.getElementById(id),L='ABCD';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return (h?h+':':'')+p(m)+':'+p(x)};
+const nk=s=>String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]/g,'');
+const HK='mcq_history_v1';
+let bank=[],selS=new Set(),selT=new Set(),T=null,cur=null,tick=null,fname='';
+
+/* theme */
+$('th').onclick=()=>{const r=document.documentElement,d=r.dataset.theme==='dark'||(!r.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);r.dataset.theme=d?'light':'dark'};
+function show(id){['setup','test','result'].forEach(s=>$(s).classList.toggle('hide',s!==id));$('tm').classList.toggle('hide',id!=='test');scrollTo(0,0)}
+
+/* upload + parse */
+const drop=$('drop'),file=$('file');
+drop.onclick=()=>file.click();drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();file.click()}};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('on')};drop.ondragleave=()=>drop.classList.remove('on');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('on');if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])};
+file.onchange=()=>{if(file.files[0])load(file.files[0]);file.value=''};
+const MAP={q:['question','questions','q','questiontext'],A:['optiona','a','opta','option1','1'],B:['optionb','b','optb','option2','2'],C:['optionc','c','optc','option3','3'],D:['optiond','d','optd','option4','4'],ans:['correctanswer','correct','answer','ans','correctoption','key'],ex:['explanation','explanationhinglish','solution','explain','rationale'],sub:['subject','subjects','maintopic'],top:['topic','topics','chapter','subtopic']};
+function setMsg(t,c){const m=$('lm');m.textContent=t;m.className='msg '+(c||'')}
+function load(f){
+ setMsg('Reading “'+f.name+'”…');
+ const r=new FileReader();
+ r.onerror=()=>setMsg('Could not read this file. Try saving it again as .xlsx.','err');
+ r.onload=()=>setTimeout(()=>{try{
+  const wb=XLSX.read(new Uint8Array(r.result),{type:'array',dense:true});
+  const out=[];let skipped=0;
+  wb.SheetNames.forEach(sn=>{
+   const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:'',raw:false});
+   if(!rows.length)return;
+   const keys=Object.keys(rows[0]),col={};
+   for(const k in MAP){col[k]=keys.find(h=>MAP[k].includes(nk(h)))}
+   if(!col.q||!col.A||!col.B||!col.ans){return}
+   rows.forEach(r=>{
+    const g=k=>col[k]?String(r[col[k]]).trim():'';
+    const opts=[0,1,2,3].map(i=>g(L[i]));
+    const q=g('q');if(!q){return}
+    const live=opts.map((t,i)=>({k:i,t})).filter(o=>o.t!=='');
+    let v=g('ans'),u=v.toUpperCase().replace(/^OPTION\s*/,'').replace(/[().\s]/g,''),ci=-1;
+    if(/^[A-D]$/.test(u))ci=L.indexOf(u);else if(/^[1-4]$/.test(u))ci=+u-1;
+    else ci=opts.findIndex(t=>t!==''&&t.toLowerCase()===v.toLowerCase());
+    if(ci<0||opts[ci]===''||live.length<2){skipped++;return}
+    out.push({q,opts:live,c:ci,ex:g('ex'),sub:g('sub')||(wb.SheetNames.length>1?sn:'General'),top:g('top')||'General'});
+   });
+  });
+  if(!out.length){setMsg('No valid questions found. Check that the header row has Question, Option A, Option B and Correct Answer.','err');return}
+  bank=out;fname=f.name;selS.clear();selT.clear();
+  setMsg('Loaded '+out.length.toLocaleString()+' questions from “'+f.name+'”'+(skipped?' ('+skipped+' rows skipped: missing question or invalid correct answer).':'.'),'ok');
+  $('hs').textContent=f.name;$('cfg').classList.remove('hide');drawFilters();
+ }catch(e){setMsg('This file could not be parsed: '+e.message,'err')}},30);
+ r.readAsArrayBuffer(f);
+}
+function pool(){return bank.filter(q=>(!selS.size||selS.has(q.sub))&&(!selT.size||selT.has(q.top)))}
+function drawFilters(){
+ const sc={};bank.forEach(q=>sc[q.sub]=(sc[q.sub]||0)+1);
+ $('subj').innerHTML=Object.keys(sc).sort().map(s=>`<button class="chip${selS.has(s)?' on':''}" data-s="${esc(s)}">${esc(s)} (${sc[s]})</button>`).join('');
+ const tc={};bank.filter(q=>!selS.size||selS.has(q.sub)).forEach(q=>tc[q.top]=(tc[q.top]||0)+1);
+ [...selT].forEach(t=>{if(!tc[t])selT.delete(t)});
+ $('top').innerHTML=Object.keys(tc).sort().map(t=>`<button class="chip${selT.has(t)?' on':''}" data-t="${esc(t)}">${esc(t)} (${tc[t]})</button>`).join('');
+ const n=pool().length;$('nq').max=n;if(+$('nq').value>n)$('nq').value=n;
+ $('avail').textContent=n.toLocaleString()+' questions match your selection.';
+}
+$('subj').onclick=e=>{const s=e.target.dataset.s;if(s==null)return;selS.has(s)?selS.delete(s):selS.add(s);drawFilters()};
+$('top').onclick=e=>{const t=e.target.dataset.t;if(t==null)return;selT.has(t)?selT.delete(t):selT.add(t);drawFilters()};
+
+/* start test */
+$('go').onclick=()=>{
+ const p=pool();if(!p.length)return;
+ const n=Math.max(1,Math.min(p.length,Math.floor(+$('nq').value)||1)),dur=Math.max(1,+$('dur').value||30);
+ let qs=$('rq').checked?shuf(p):p.slice();qs=qs.slice(0,n);
+ if($('rq').checked===false&&n<p.length){qs=p.slice(0,n)}
+ qs=qs.map(q=>({...q,o:$('ro').checked?shuf(q.opts):q.opts}));
+ T={qs,ans:{},rev:new Set(),vis:new Set([0]),i:0,start:Date.now(),dur:dur*60,mc:+$('mc').value||0,ng:+$('ng').value||0,done:false};
+ show('test');draw();clearInterval(tick);tick=setInterval(clock,250);clock();
+};
+function clock(){
+ const left=T.dur-(Date.now()-T.start)/1000;
+ $('tm').textContent=fmt(left);$('tm').classList.toggle('low',left<=60);
+ if(left<=0&&!T.done){finish(true)}
+}
+function draw(){
+ const q=T.qs[T.i];T.vis.add(T.i);
+ $('qn').textContent='Question '+(T.i+1)+' of '+T.qs.length;
+ $('qm').textContent=q.sub+(q.top!=='General'?' › '+q.top:'')+'  |  +'+T.mc+' / −'+T.ng;
+ $('qt').textContent=q.q;
+ $('qo').innerHTML=q.o.map((o,j)=>`<label class="opt${T.ans[T.i]===o.k?' sel':''}"><input type="radio" name="o" value="${o.k}"${T.ans[T.i]===o.k?' checked':''}><b>${L[j]}.</b><span>${esc(o.t)}</span></label>`).join('');
+ $('qo').querySelectorAll('input').forEach(inp=>inp.onchange=()=>{T.ans[T.i]=+inp.value;draw()});
+ $('pv').disabled=T.i===0;$('nx').disabled=T.i===T.qs.length-1;
+ $('mk').textContent=T.rev.has(T.i)?'Unmark review':'Mark for review';
+ pal();
+}
+function pal(){
+ $('pg').innerHTML=T.qs.map((_,i)=>{const a=T.ans[i]!=null,r=T.rev.has(i);
+  let c=!T.vis.has(i)?'':r?(a?'rv ar':'rv'):a?'an':'na';
+  return `<button class="pb ${c}${i===T.i?' cur':''}" data-i="${i}" aria-label="Question ${i+1}">${i+1}</button>`}).join('');
+ const a=Object.keys(T.ans).length;
+ $('cnt').textContent=a+' answered · '+(T.qs.length-a)+' not answered · '+T.rev.size+' marked';
+}
+$('pg').onclick=e=>{const i=e.target.dataset.i;if(i!=null){T.i=+i;draw()}};
+$('pv').onclick=()=>{T.i--;draw()};$('nx').onclick=()=>{T.i++;draw()};
+$('cl').onclick=()=>{delete T.ans[T.i];draw()};
+$('mk').onclick=()=>{T.rev.has(T.i)?T.rev.delete(T.i):T.rev.add(T.i);draw()};
+$('sb').onclick=()=>{const a=Object.keys(T.ans).length;
+ $('mt').textContent='You have answered '+a+' of '+T.qs.length+' questions. '+(T.qs.length-a)+' unanswered and '+T.rev.size+' marked for review. You cannot change answers after submitting.';
+ $('md').classList.remove('hide');$('my').focus()};
+$('mc2').onclick=()=>$('md').classList.add('hide');
+$('my').onclick=()=>{$('md').classList.add('hide');finish(false)};
+
+/* finish + score */
+function finish(auto){
+ if(T.done)return;T.done=true;clearInterval(tick);
+ const taken=Math.min(T.dur,Math.round((Date.now()-T.start)/1000));
+ let c=0,w=0,u=0;const rows=T.qs.map((q,i)=>{
+  const s=T.ans[i],st=s==null?'Unattempted':s===q.c?'Correct':'Incorrect';
+  st==='Correct'?c++:st==='Incorrect'?w++:u++;
+  return {n:i+1,q:q.q,opts:q.o.map(o=>o.t),sel:s==null?'':q.opts.find(o=>o.k===s).t,cor:q.opts.find(o=>o.k===q.c).t,ex:q.ex,sub:q.sub,top:q.top,st,si:s==null?-1:q.o.findIndex(o=>o.k===s),ci:q.o.findIndex(o=>o.k===q.c)};
+ });
+ const n=T.qs.length,max=n*T.mc,marks=c*T.mc-w*T.ng;
+ const rec={id:Date.now(),date:new Date().toISOString(),file:fname,total:n,correct:c,wrong:w,un:u,marks,max,pct:max?marks/max*100:0,taken,dur:T.dur,auto,rows};
+ save(rec);showResult(rec);
+}
+function save(rec){
+ try{let h=JSON.parse(localStorage.getItem(HK)||'[]');h.unshift(rec);h=h.slice(0,30);
+  for(;;){try{localStorage.setItem(HK,JSON.stringify(h));break}catch(e){
+   const k=h.findIndex((x,i)=>i>0&&x.rows&&x.rows.length);
+   if(k<0){h.forEach((x,i)=>{if(i>0)delete x.rows});if(h.length>1){h.pop();continue}break}
+   h[h.length-1].rows&&h.length>3?h.pop():(h[k].rows=null)}}
+ }catch(e){}
+}
+function hist(){try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch(e){return[]}}
+function drawHist(){
+ const h=hist();
+ $('hist').innerHTML=h.length?`<div class="scroll"><table><tr><th>Date</th><th>Score</th><th>%</th><th></th></tr>${h.map((x,i)=>`<tr><td>${new Date(x.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}<div class="mu">${esc(x.file||'')}</div></td><td>${+x.marks.toFixed(2)}/${x.max}</td><td>${x.pct.toFixed(1)}%</td><td><button class="btn" data-h="${i}">${x.rows?'View':'Summary'}</button></td></tr>`).join('')}</table></div><p><button class="btn" id="ch">Clear history</button></p>`:'<p class="mu">No tests yet. Your results will be saved here on this device.</p>';
+}
+$('hist').onclick=e=>{
+ if(e.target.id==='ch'){try{localStorage.removeItem(HK)}catch(x){}drawHist();return}
+ const i=e.target.dataset.h;if(i!=null){const r=hist()[+i];if(r)showResult(r)}
+};
+
+/* result view */
+function showResult(r){
+ cur=r;show('result');$('rm').textContent='';
+ $('rt').textContent=r.auto?'Time is up: test submitted automatically':'Test submitted';
+ $('rd').textContent=new Date(r.date).toLocaleString()+(r.file?' · '+r.file:'');
+ $('rs').textContent=+r.marks.toFixed(2)+' / '+r.max+'  ('+r.pct.toFixed(1)+'%)';
+ const S=[['Total questions',r.total],['Correct',r.correct],['Incorrect',r.wrong],['Unattempted',r.un],['Total marks',+r.marks.toFixed(2)+' / '+r.max],['Percentage',r.pct.toFixed(2)+'%'],['Time taken',fmt(r.taken)+' of '+fmt(r.dur*60)]];
+ $('stats').innerHTML=S.map(s=>`<div class="st"><b>${esc(s[1])}</b><span>${s[0]}</span></div>`).join('');
+ const rows=r.rows||[];
+ if(!rows.length){$('sw').innerHTML='<p class="mu">Detailed review was not kept for this older test to save space.</p>';$('rv').innerHTML='';$('rf').innerHTML='';$('dx').disabled=$('dp').disabled=false;return}
+ const g={};rows.forEach(x=>{const o=g[x.sub]=g[x.sub]||{t:0,c:0,w:0,u:0};o.t++;x.st==='Correct'?o.c++:x.st==='Incorrect'?o.w++:o.u++});
+ $('sw').innerHTML='<table><tr><th>Subject</th><th>Questions</th><th>Correct</th><th>Incorrect</th><th>Unattempted</th><th>Accuracy</th></tr>'+Object.keys(g).sort().map(k=>{const o=g[k];return `<tr><td>${esc(k)}</td><td>${o.t}</td><td>${o.c}</td><td>${o.w}</td><td>${o.u}</td><td>${(o.c/o.t*100).toFixed(0)}%</td></tr>`}).join('')+'</table>';
+ const F=['All','Correct','Incorrect','Unattempted'];
+ $('rf').innerHTML=F.map((f,i)=>`<button class="chip${i?'':' on'}" data-f="${f}">${f}</button>`).join('');
+ drawRev('All');
+}
+function drawRev(f){
+ $('rv').innerHTML=cur.rows.filter(x=>f==='All'||x.st===f).map(x=>{
+  const cls=x.st==='Correct'?'c':x.st==='Incorrect'?'w':'u';
+  return `<div class="card rq ${cls}"><div class="mu">Q${x.n} · ${esc(x.sub)} › ${esc(x.top)}<span class="tag">${x.st}</span></div><p style="white-space:pre-wrap;font-weight:500">${esc(x.q)}</p>`+
+  x.opts.map((t,j)=>`<div class="ro${j===x.ci?' cr':j===x.si?' wr':''}"><b>${L[j]}.</b> ${esc(t)}${j===x.ci?' <span class="tag">Correct answer</span>':''}${j===x.si&&j!==x.ci?' <span class="tag">Your answer</span>':''}${j===x.si&&j===x.ci?' <span class="tag">Your answer</span>':''}</div>`).join('')+
+  `<div class="mu">Your answer: <b>${x.sel?esc(x.sel):'Not attempted'}</b> · Correct: <b>${esc(x.cor)}</b></div>`+
+  (x.ex?`<div class="ex"><b>Explanation:</b> ${esc(x.ex)}</div>`:'')+'</div>'}).join('')||'<p class="mu">Nothing in this category.</p>';
+}
+$('rf').onclick=e=>{const f=e.target.dataset.f;if(!f)return;$('rf').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===e.target));drawRev(f)};
+$('hm').onclick=()=>{drawHist();show('setup')};
+
+/* downloads */
+async function saveFile(name,data){
+ let d=null;try{d=await claude.use('downloads')}catch(e){}
+ if(!d){$('rm').textContent='Downloads are not available in this view. Open the artifact in claude.ai to save files.';$('rm').className='msg err';return}
+ try{await d.save({filename:name,data});$('rm').textContent='';}catch(e){$('rm').textContent=e&&e.code==='declined'?'Download cancelled.':'Could not save the file: '+((e&&e.message)||'unknown error');$('rm').className='msg err'}
+}
+const stamp=()=>new Date(cur.date).toISOString().slice(0,16).replace(/[:T]/g,'-');
+$('dx').onclick=()=>{
+ const r=cur,wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Metric','Value'],['Date',new Date(r.date).toLocaleString()],['Question bank',r.file||''],['Total Questions',r.total],['Correct',r.correct],['Incorrect',r.wrong],['Unattempted',r.un],['Total Marks',r.marks],['Maximum Marks',r.max],['Percentage',+r.pct.toFixed(2)],['Time Taken',fmt(r.taken)]]),'Summary');
+ const rows=(r.rows||[]).map(x=>({'Q No':x.n,Subject:x.sub,Topic:x.top,Question:x.q,'Selected Answer':x.sel||'Not attempted','Correct Answer':x.cor,Status:x.st,Explanation:x.ex}));
+ if(rows.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Answer Review');
+ saveFile('mcq-result-'+stamp()+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+};
+$('dp').onclick=()=>{
+ const r=cur,{jsPDF}=window.jspdf,d=new jsPDF({unit:'pt',format:'a4'}),W=d.internal.pageSize.getWidth()-80,H=d.internal.pageSize.getHeight()-50;let y=50;
+ const line=(t,sz,b)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(sz);d.splitTextToSize(String(t),W).forEach(s=>{if(y>H){d.addPage();y=50}d.text(s,40,y);y+=sz+4})};
+ line('MCQ Test Result',20,1);y+=4;
+ line(new Date(r.date).toLocaleString()+(r.file?'  |  '+r.file:''),10);y+=6;
+ [['Total Questions',r.total],['Correct',r.correct],['Incorrect',r.wrong],['Unattempted',r.un],['Total Marks',(+r.marks.toFixed(2))+' / '+r.max],['Percentage',r.pct.toFixed(2)+'%'],['Time Taken',fmt(r.taken)]].forEach(s=>line(s[0]+': '+s[1],12));
+ y+=10;line('Answer Review',15,1);y+=4;
+ (r.rows||[]).forEach(x=>{line('Q'+x.n+'. ['+x.st+'] '+x.q,10,1);x.opts.forEach((t,j)=>line('   '+L[j]+'. '+t,10));line('Your answer: '+(x.sel||'Not attempted')+'   |   Correct: '+x.cor,10,1);if(x.ex)line('Explanation: '+x.ex,9);y+=8});
+ saveFile('mcq-result-'+stamp()+'.pdf',new Blob([d.output('arraybuffer')],{type:'application/pdf'}));
+};
+$('tpl').onclick=async()=>{
+ const A=[['Question','Option A','Option B','Option C','Option D','Correct Answer','Explanation','Subject','Topic'],
+ ['What is the capital of India?','Mumbai','New Delhi','Kolkata','Chennai','B','New Delhi is the seat of the central government.','General Knowledge','Geography'],
+ ['Which gas do plants absorb for photosynthesis?','Oxygen','Nitrogen','Carbon dioxide','Hydrogen','C','Plants take in CO2 and release oxygen.','Science','Biology'],
+ ['2 + 2 × 3 = ?','12','8','10','6','B','Multiplication comes first: 2 + 6 = 8.','Mathematics','Arithmetic']];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(A),'Questions');
+ let d=null;try{d=await claude.use('downloads')}catch(e){}
+ if(!d){setMsg('Downloads are not available in this view.','err');return}
+ try{await d.save({filename:'mcq-template.xlsx',data:new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})])})}catch(e){}
+};
+window.addEventListener('beforeunload',e=>{if(T&&!T.done){e.preventDefault()}});
+drawHist();
+</script>
+</body>
+</html>
